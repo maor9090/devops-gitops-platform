@@ -9,17 +9,22 @@ from unittest import mock
 import server
 
 
-class ServerTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
-        cls.base = f"http://127.0.0.1:{cls.httpd.server_port}"
+class JoiningServer(ThreadingHTTPServer):
+    # Makes server_close() wait for running requests. The handler counts a request
+    # after it replies, so a late count could otherwise land in the next test.
+    daemon_threads = False
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.httpd.shutdown()
-        cls.httpd.server_close()
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        self.httpd = JoiningServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=self.httpd.serve_forever, args=(0.01,), daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.httpd.server_port}"
+        self.addCleanup(self.stop)
+
+    def stop(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
 
     def get(self, path):
         try:
@@ -56,7 +61,9 @@ class ServerTest(unittest.TestCase):
 
         before = total()
         self.get("/healthz")
-        self.assertEqual(total(), before)
+        self.get("/")
+        self.stop()
+        self.assertEqual(total(), before + 1)  # only the request to "/"
 
 
 if __name__ == "__main__":
