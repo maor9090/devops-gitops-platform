@@ -1,18 +1,31 @@
 # Secrets and per-machine state
 .env
+.env.*
+!.env.example
 keys/
-kubeconfig
+kubeconfig*
 *.key
+*.pem
+*.pfx
 
 # Terraform (the provider lock file is committed on purpose)
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfvars
+crash*.log
 
 # Downloaded tools and scratch space
 .tools/
 .work/
+*.log
 
+# Python, editors and operating systems
 __pycache__/
 *.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

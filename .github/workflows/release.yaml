@@ -30,16 +30,22 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Test, build and push
+      - name: Test and build
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}/demo-api"
+          tag="ghcr.io/${GITHUB_REPOSITORY,,}/demo-api:${GITHUB_REF_NAME#v}"
           docker buildx build --target test app
-          docker buildx build --push --provenance=false --metadata-file meta.json \
-            --build-arg "APP_VERSION=${GITHUB_REF_NAME#v}" -t "$image:${GITHUB_REF_NAME#v}" app
-          echo "IMAGE=$image@$(jq -r '."containerimage.digest"' meta.json)" >>"$GITHUB_ENV"
+          docker buildx build --load --provenance=false \
+            --build-arg "APP_VERSION=${GITHUB_REF_NAME#v}" -t "$tag" app
+          echo "TAG=$tag" >>"$GITHUB_ENV"
 
+      # Runs before the push, so an image that fails the scan is never published.
       - name: Scan
-        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$TAG"
+
+      - name: Push
+        run: |
+          docker push "$TAG"
+          echo "IMAGE=$(docker image inspect --format '{{index .RepoDigests 0}}' "$TAG")" >>"$GITHUB_ENV"
 
       - name: Sign and attest SBOM
         run: |

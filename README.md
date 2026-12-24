@@ -65,7 +65,7 @@ flowchart TB
 | Image origin | Signature by the trusted key and a signed CycloneDX SBOM | [policy-verify-images.yaml](gitops/guardrails/policy-verify-images.yaml) |
 | Image source | One registry, sha256 digests only, no debug containers | [policy-trusted-images.yaml](gitops/guardrails/policy-trusted-images.yaml) |
 | Release safety | Error ratio and p95 latency measured on canary pods only | [release-gate.yaml](gitops/guardrails/release-gate.yaml) |
-| Gate cannot be skipped | Policy rejects a Rollout without the gate | [policy-rollout-gate.yaml](gitops/guardrails/policy-rollout-gate.yaml) |
+| Gate stays in place | Policy rejects a Rollout without the gate | [policy-rollout-gate.yaml](gitops/guardrails/policy-rollout-gate.yaml) |
 | Tenant limits | Argo CD project with an allow-list of kinds, one namespace | [projects.yaml](infra/terraform/charts/root-app/templates/projects.yaml) |
 | Network and pods | Default deny, Pod Security `restricted` | [network-policies.yaml](gitops/guardrails/network-policies.yaml) |
 | Reliability | 99.5% SLO, multi-window burn-rate alerts, unit tested | [slo-rules.yaml](gitops/guardrails/slo-rules.yaml) |
@@ -114,7 +114,7 @@ Static checks cover unit tests, shellcheck, actionlint, Terraform validation, ma
 | Abort does not edit Git | Automation that writes to Git hides what happened | Git names the bad version until someone runs `rollback`, and Argo CD shows Degraded until then |
 | kind instead of AKS | Free, disposable, and testable in CI | No cloud identity, load balancer or multi-zone behaviour |
 
-**Known limits:** one node, no Alertmanager receiver, no branch protection on the local git server. Tenant and guardrail manifests share a repository, so a real team needs CODEOWNERS on `gitops/guardrails`. Terraform state holds the registry key and the Grafana password, so it stays local and gitignored.
+**Known limits:** one node, no Alertmanager receiver, no branch protection on the local git server. Tenant and guardrail manifests share a repository, so a real team needs CODEOWNERS on `gitops/guardrails`. The release gate is enforced on Rollouts only: the tenant project also allows Deployments, for the load generator, so a team could ship through a Deployment without a canary. Image signature checks still apply there. Argo CD and Grafana are set up for localhost (no TLS, anonymous read-only Grafana) and must not be exposed to the internet as they are. Terraform state holds the registry key and the Grafana password, so it stays local and gitignored.
 
 ## What broke while building it
 
