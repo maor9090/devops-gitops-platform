@@ -45,6 +45,7 @@ run_in_toolbox() {
   if [ "$1" = down ] && [ "$status" = 0 ]; then
     docker network rm vdp >/dev/null
     docker volume rm vdp-toolbox-cache >/dev/null
+    docker image rm vdp-toolbox >/dev/null
   fi
   return "$status"
 }
@@ -383,8 +384,12 @@ cmd_down() {
   # shellcheck disable=SC2086
   if [ -n "$inside" ]; then tf state rm $inside >/dev/null; fi
   tf_quiet destroy -input=false -auto-approve -compact-warnings
+  local images
+  images="$(docker image ls -q --filter "reference=localhost:$REGISTRY_PORT/demo-api" | sort -u)"
+  # shellcheck disable=SC2086
+  if [ -n "$images" ]; then docker image rm -f $images >/dev/null; fi
   rm -rf "$WORK" kubeconfig
-  echo "Removed the cluster, containers and volumes. keys/ and .env are kept."
+  echo "Removed the cluster, containers, volumes and built images. keys/ and .env are kept."
 }
 
 command="${1:-help}"

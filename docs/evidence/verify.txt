@@ -1,0 +1,32 @@
+==> Admission: only proven images run
+PASS  unsigned image is rejected
+PASS  image signed with another key is rejected
+PASS  signed image without an SBOM is rejected
+PASS  mutable tag is rejected
+PASS  image from another registry is rejected
+PASS  container running as root is rejected
+PASS  unsigned init container is rejected
+PASS  signed image with an SBOM is admitted
+
+==> Tenant isolation
+PASS  network policy blocks a pod that is not allowed to call the API
+PASS  network policy blocks internet egress
+PASS  kubectl debug cannot inject a container
+PASS  a Rollout cannot drop the release gate
+
+==> GitOps: drift is reverted
+PASS  deleted Service was restored from Git in under 4s
+
+==> Delivery: a healthy release is promoted
+PASS  healthy release was promoted through the gate in 152s
+
+==> Delivery: a signed, scanned but faulty release is stopped
+PASS  faulty release was aborted automatically in 60s
+PASS  the previous version kept serving as stable
+      largest share of pods on the faulty version: 0.25
+      share of all requests that failed over 5m:   0.016129752405615563
+
+==> Recovery: revert the release in Git
+PASS  git revert returned the application to Healthy
+
+17 passed, 0 failed
