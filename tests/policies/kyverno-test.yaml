@@ -29,3 +29,13 @@ results:
     kind: Rollout
     resources: [demo/no-analysis, demo/look-alike-gate, demo/blue-green]
     result: fail
+  - policy: services-use-rollouts
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [demo/loadgen]
+    result: pass
+  - policy: services-use-rollouts
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [demo/api-without-canary, demo/unlabelled]
+    result: fail

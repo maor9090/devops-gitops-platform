@@ -1,5 +1,7 @@
 # Verified Delivery Platform
 
+[![ci](../../actions/workflows/ci.yaml/badge.svg)](../../actions/workflows/ci.yaml)
+
 A GitOps platform that only runs images it can prove are ours, and takes a bad release back out of production without a human. It builds from nothing on a laptop with one command and costs nothing to run.
 
 **Stack:** Terraform, Kubernetes (kind), Argo CD, Argo Rollouts, Kyverno, Cosign, Trivy, Prometheus, Grafana, GitHub Actions, Python
@@ -23,13 +25,13 @@ Measured on a 12-thread laptop with 8 GB given to Docker. Full output: [docs/evi
 
 | What | Result |
 | --- | --- |
-| Live security and delivery tests | 17 of 17 pass |
-| Faulty release (30% errors injected) detected and aborted | 60 s, no human action |
+| Live security and delivery tests | 18 of 18 pass |
+| Faulty release (30% errors injected) detected and aborted | 56 s, no human action |
 | Pods that ever ran the faulty version | 1 of 4 |
-| Failed requests over the 5 minutes around the incident | 1.6% |
-| Healthy release promoted through two gates | 152 s |
+| Failed requests over the 5 minutes around the incident | 2.4% |
+| Healthy release promoted through two gates | 149 s |
 | Deleted Service restored from Git | under 4 s |
-| Empty machine to running platform | 5 min 43 s (base images already pulled) |
+| Empty machine to running platform | 6 min 41 s (most base images already pulled) |
 
 ## Architecture
 
@@ -65,7 +67,7 @@ flowchart TB
 | Image origin | Signature by the trusted key and a signed CycloneDX SBOM | [policy-verify-images.yaml](gitops/guardrails/policy-verify-images.yaml) |
 | Image source | One registry, sha256 digests only, no debug containers | [policy-trusted-images.yaml](gitops/guardrails/policy-trusted-images.yaml) |
 | Release safety | Error ratio and p95 latency measured on canary pods only | [release-gate.yaml](gitops/guardrails/release-gate.yaml) |
-| Gate stays in place | Policy rejects a Rollout without the gate | [policy-rollout-gate.yaml](gitops/guardrails/policy-rollout-gate.yaml) |
+| Gate stays in place | Policy rejects a Rollout without the gate, and a service shipped as a plain Deployment | [policy-rollout-gate.yaml](gitops/guardrails/policy-rollout-gate.yaml) |
 | Tenant limits | Argo CD project with an allow-list of kinds, one namespace | [projects.yaml](infra/terraform/charts/root-app/templates/projects.yaml) |
 | Network and pods | Default deny, Pod Security `restricted` | [network-policies.yaml](gitops/guardrails/network-policies.yaml) |
 | Reliability | 99.5% SLO, multi-window burn-rate alerts, unit tested | [slo-rules.yaml](gitops/guardrails/slo-rules.yaml) |
@@ -76,7 +78,7 @@ You need Docker with about 6 GB of memory available, and bash (Git Bash on Windo
 
 ```bash
 ./platform.sh up         # creates everything, generates .env and a signing key
-./platform.sh verify     # runs the 17 live tests, about 5 minutes
+./platform.sh verify     # runs the 18 live tests, about 5 minutes
 ./platform.sh down       # removes everything
 ```
 
@@ -96,12 +98,12 @@ Try the incident yourself, with the dashboard open at <http://localhost:13000/d/
 `verify` attacks the running cluster. Each negative test also checks the *reason* for the rejection, so a pod refused for an unrelated cause counts as a failure.
 
 - **Rejected at admission:** unsigned image, image signed with another key, signed image without an SBOM, unsigned init container, mutable tag, other registry, root container
-- **Tenant isolation:** no internet egress, no unapproved calls to the API, no `kubectl debug` injection, no removing the release gate
+- **Tenant isolation:** no internet egress, no unapproved calls to the API, no `kubectl debug` injection, no removing the release gate, no plain Deployment to skip the canary
 - **Delivery:** drift is reverted, a healthy release is promoted, a faulty one is aborted, a Git revert recovers
 
-Static checks cover unit tests, shellcheck, actionlint, Terraform validation, manifest schemas, 8 policy tests, 5 alert rule tests, misconfiguration scanning and secret scanning.
+Static checks cover unit tests, shellcheck, actionlint, Terraform validation, manifest schemas, 11 policy tests, 5 alert rule tests, misconfiguration scanning and secret scanning.
 
-> **CI status:** the workflows in [.github/workflows](.github/workflows) pass actionlint, and call the same script that produced the results above. They have not run on GitHub yet.
+Every push builds the whole platform on a GitHub runner, runs the live tests and tears it down: [CI runs](../../actions/workflows/ci.yaml).
 
 ## Trade-offs
 
@@ -114,7 +116,7 @@ Static checks cover unit tests, shellcheck, actionlint, Terraform validation, ma
 | Abort does not edit Git | Automation that writes to Git hides what happened | Git names the bad version until someone runs `rollback`, and Argo CD shows Degraded until then |
 | kind instead of AKS | Free, disposable, and testable in CI | No cloud identity, load balancer or multi-zone behaviour |
 
-**Known limits:** one node, no Alertmanager receiver, no branch protection on the local git server. Tenant and guardrail manifests share a repository, so a real team needs CODEOWNERS on `gitops/guardrails`. The release gate is enforced on Rollouts only: the tenant project also allows Deployments, for the load generator, so a team could ship through a Deployment without a canary. Image signature checks still apply there. Argo CD and Grafana are set up for localhost (no TLS, anonymous read-only Grafana) and must not be exposed to the internet as they are. Terraform state holds the registry key and the Grafana password, so it stays local and gitignored.
+**Known limits:** one node, no Alertmanager receiver, no branch protection on the local git server. Tenant and guardrail manifests share a repository, so a real team needs CODEOWNERS on `gitops/guardrails`. Argo CD and Grafana are set up for localhost (no TLS, anonymous read-only Grafana) and must not be exposed to the internet as they are. Terraform state holds the registry key and the Grafana password, so it stays local and gitignored.
 
 ## What broke while building it
 

@@ -74,3 +74,34 @@ spec:
   strategy:
     blueGreen:
       activeService: demo-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loadgen, namespace: demo}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: loadgen}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: loadgen}}
+    spec:
+      containers: [{name: c, image: demo-api}]
+---
+# Would receive the API's traffic without ever being a canary.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api-without-canary, namespace: demo}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/name: demo-api}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: demo-api}}
+    spec:
+      containers: [{name: c, image: demo-api}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: unlabelled, namespace: demo}
+spec:
+  selector: {matchLabels: {app: other}}
+  template:
+    metadata: {labels: {app: other}}
+    spec:
+      containers: [{name: c, image: demo-api}]

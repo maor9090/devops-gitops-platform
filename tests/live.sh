@@ -143,6 +143,16 @@ test_tenant_limits() {
   else
     fail "a Rollout cannot drop the release gate" "$out"
   fi
+
+  # The same genuine image and the API's own label, but no canary.
+  out="$(demo create deployment live-test --image="$REPO@$(current_digest)" --dry-run=client -o json |
+    sed 's/"app": "live-test"/"app.kubernetes.io\/name": "demo-api"/' | kubectl create -f - 2>&1 || true)"
+  if grep -qF "services must be a Rollout" <<<"$out"; then
+    pass "a Deployment cannot be used to skip the canary"
+  else
+    fail "a Deployment cannot be used to skip the canary" "$out"
+    demo delete deployment live-test >/dev/null 2>&1 || true
+  fi
 }
 
 test_drift() {

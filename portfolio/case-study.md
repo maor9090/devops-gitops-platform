@@ -6,8 +6,8 @@
 
 **What I built.** A GitOps platform in which Kubernetes admission rejects any image without a trusted signature and a signed SBOM, and live Prometheus error rates decide whether a release continues.
 
-**Result.** I shipped a signed, scanned but faulty version on purpose. It was aborted in 60 seconds, never ran on more than 1 of 4 pods, and the previous version kept serving. 17 live tests attack the running cluster to prove each control.
+**Result.** I shipped a signed, scanned but faulty version on purpose. It was aborted in 56 seconds, never ran on more than 1 of 4 pods, and the previous version kept serving. 18 live tests attack the running cluster to prove each control.
 
 **Stack.** Terraform · Kubernetes · Argo CD · Argo Rollouts · Kyverno · Cosign · Trivy · Prometheus · Grafana · GitHub Actions · Python
 
-[Code and architecture](https://github.com/maor9090/devops-gitops-platform)
+[Code and architecture](https://github.com/maor9090/portfolio)

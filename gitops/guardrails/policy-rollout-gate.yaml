@@ -22,3 +22,27 @@ spec:
           has(s.analysis) && s.analysis.?templates.orValue([]).exists(t,
             t.templateName == "release-gate" && t.?clusterScope.orValue(false)))
       message: canary steps must run the release-gate ClusterAnalysisTemplate
+---
+# A plain Deployment has no canary, so it would be a way around the gate. Only the
+# load generator may be one. The network policies give pods with that label no
+# ingress, so a Deployment that borrows the label still cannot serve traffic.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: services-use-rollouts
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        platform.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [deployments]
+  validations:
+    - expression: >-
+        object.spec.template.metadata.?labels[?"app.kubernetes.io/name"].orValue("") == "loadgen"
+      message: services must be a Rollout with the release gate, not a Deployment

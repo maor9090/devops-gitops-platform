@@ -3,16 +3,16 @@
   "title": "Verified Delivery Platform",
   "field": "GitOps, Kubernetes & Supply Chain Security",
   "description": "A GitOps platform that only runs images it can prove are ours, and rolls back a bad release without a human.",
-  "url": "https://github.com/maor9090/devops-gitops-platform",
+  "url": "https://github.com/maor9090/portfolio",
   "points": [
     "Built a GitOps platform with Terraform and Argo CD in which Kubernetes admission rejects any image without a trusted signature and a signed SBOM.",
-    "Gated every release on live Prometheus error rates: a signed, scanned but faulty version was aborted in 60 seconds and never ran on more than 1 of 4 pods.",
-    "Proved it with 17 live tests that attack the running cluster, on a platform that builds from nothing in under 6 minutes at no cost."
+    "Gated every release on live Prometheus error rates: a signed, scanned but faulty version was aborted in 56 seconds and never ran on more than 1 of 4 pods.",
+    "Proved it with 18 live tests that attack the running cluster, on a platform that builds from nothing in under 7 minutes at no cost."
   ],
   "metrics": [
-    { "label": "Faulty release aborted", "value": "60 s" },
+    { "label": "Faulty release aborted", "value": "56 s" },
     { "label": "Pods exposed", "value": "1 of 4" },
-    { "label": "Live tests passing", "value": "17 / 17" },
+    { "label": "Live tests passing", "value": "18 / 18" },
     { "label": "Cloud cost", "value": "$0" }
   ],
   "stack": ["Terraform", "Kubernetes", "Argo CD", "Argo Rollouts", "Kyverno", "Cosign", "Trivy", "Prometheus", "Grafana", "GitHub Actions", "Python"],
