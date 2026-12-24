@@ -45,6 +45,9 @@ spec:
           admin:
             existingSecret: grafana-admin
           defaultDashboardsEnabled: false
+          # Read-only access without a login. The port is published on 127.0.0.1 only.
+          grafana.ini:
+            auth.anonymous: {enabled: true, org_role: Viewer}
           service:
             type: NodePort
             nodePort: 30081
