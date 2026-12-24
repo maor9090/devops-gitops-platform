@@ -142,7 +142,7 @@ gitops/guardrails/  policies, network rules, release gate, SLOs (platform team)
 gitops/workloads/   the demo service (application team)
 app/                demo service, load generator, tests
 tests/              live, policy and alert tests
-docs/               runbook, evidence, project selection
+docs/               runbook, evidence
 ```
 
-More: [why this project](docs/why-this-project.md) · [error budget runbook](docs/runbooks/error-budget-burn.md)
+More: [error budget runbook](docs/runbooks/error-budget-burn.md)
