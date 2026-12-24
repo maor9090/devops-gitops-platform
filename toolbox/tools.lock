@@ -1,0 +1,15 @@
+# tool arch sha256 url
+terraform amd64 c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510 https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+terraform arm64 f776c79bfd8ab9c2ddef36a2a2c27b8b44f9cd0ab56f7e6ce1e39e5884a985db https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_arm64.zip
+kubectl amd64 8b8f088da2dab964f853b38464033b1be15ede2839eca751482357c45abdd05a https://dl.k8s.io/release/v1.36.4/bin/linux/amd64/kubectl
+kubectl arm64 0ecf44450ee6063bf19dd166a103ee6df4a9034455c2abce626e6eea657d73fb https://dl.k8s.io/release/v1.36.4/bin/linux/arm64/kubectl
+helm amd64 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656 https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+helm arm64 4df87b2eb63600185b960efb3eb16524e4cc50a0165555943639fae4ca462637 https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz
+cosign amd64 51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64
+cosign arm64 c84ae4e7cf6e53144927a255cc74f160d737d916332d2e78eec681ec33b90977 https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-arm64
+trivy amd64 c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+trivy arm64 fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-ARM64.tar.gz
+kyverno amd64 06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2 https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_x86_64.tar.gz
+kyverno arm64 7d002205369f8ebb8a5570efb6a1bfc4fa02e67ca74d6d8cf2f27783e0e54759 https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_arm64.tar.gz
+kubeconform amd64 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+kubeconform arm64 1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87 https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-arm64.tar.gz

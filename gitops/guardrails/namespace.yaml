@@ -1,0 +1,10 @@
+# Pod hardening uses the built-in Pod Security Standards instead of custom policy:
+# nothing extra to run, and it still applies if Kyverno is down.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    platform.dev/tenant: "true"
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

@@ -1,0 +1,57 @@
+name: release
+
+# Publishes demo-api to GHCR with a keyless signature. The signing identity is this
+# workflow's OIDC token, so there is no private key to store or leak.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned tools
+        run: sudo bash toolbox/install-tools.sh toolbox/tools.lock /usr/local/bin
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Test, build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/demo-api"
+          docker buildx build --target test app
+          docker buildx build --push --provenance=false --metadata-file meta.json \
+            --build-arg "APP_VERSION=${GITHUB_REF_NAME#v}" -t "$image:${GITHUB_REF_NAME#v}" app
+          echo "IMAGE=$image@$(jq -r '."containerimage.digest"' meta.json)" >>"$GITHUB_ENV"
+
+      - name: Scan
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+
+      - name: Sign and attest SBOM
+        run: |
+          trivy image --format cyclonedx --output sbom.json "$IMAGE"
+          cosign sign -y "$IMAGE"
+          cosign attest -y --type cyclonedx --predicate sbom.json "$IMAGE"
+
+      - name: Verify as a consumer would
+        run: |
+          identity="$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF"
+          issuer=https://token.actions.githubusercontent.com
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$IMAGE" >/dev/null
+          cosign verify-attestation --type cyclonedx --certificate-identity "$identity" \
+            --certificate-oidc-issuer "$issuer" "$IMAGE" >/dev/null
+          echo "Published and verified \`$IMAGE\`" >>"$GITHUB_STEP_SUMMARY"

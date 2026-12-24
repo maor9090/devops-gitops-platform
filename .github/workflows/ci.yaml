@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the full history
+          persist-credentials: false
+      - run: ./platform.sh lint
+
+  # Builds the whole platform on the runner and attacks it, exactly as on a laptop.
+  e2e:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./platform.sh up
+      - run: ./platform.sh verify
+      - name: Diagnostics
+        if: failure()
+        run: |
+          ./platform.sh status || true
+          tail -n 50 .work/*.log || true
+      - name: Prove teardown leaves nothing behind
+        if: always()
+        run: |
+          ./platform.sh down
+          test -z "$(docker ps -aq --filter name=vdp)"
+          test -z "$(docker volume ls -q --filter name=vdp)"

@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: platform
+  source:
+    repoURL: https://kyverno.github.io/kyverno/
+    chart: kyverno
+    targetRevision: 3.10.0
+    helm:
+      valuesObject:
+        # Both controllers read images from the registry, which has a private CA. The CA is
+        # added next to the public roots. The chart's own caCertificates.volume option
+        # mounts a ConfigMap over a file path, which stops the container from starting.
+        admissionController:
+          replicas: 1
+          extraVolumes: &caVolume
+            - name: registry-ca
+              configMap: {name: registry-ca}
+          extraVolumeMounts: &caMount
+            - name: registry-ca
+              mountPath: /etc/ssl/certs/registry-ca.crt
+              subPath: ca-certificates.crt
+              readOnly: true
+          container:
+            resources:
+              requests: {cpu: 100m, memory: 128Mi}
+              limits: {memory: 512Mi}
+        # Neither controller is used here: no generate, mutate-existing or cleanup policies.
+        backgroundController:
+          enabled: false
+        cleanupController:
+          enabled: false
+        reportsController:
+          replicas: 1
+          extraVolumes: *caVolume
+          extraVolumeMounts: *caMount
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}
+    syncOptions: [ServerSideApply=true]

@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: good, namespace: demo}
+spec:
+  containers:
+    - name: c
+      image: registry.local:5000/demo-api@sha256:1111111111111111111111111111111111111111111111111111111111111111
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: mutable-tag, namespace: demo}
+spec:
+  containers:
+    - name: c
+      image: registry.local:5000/demo-api:latest
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: other-registry, namespace: demo}
+spec:
+  containers:
+    - name: c
+      image: docker.io/library/alpine@sha256:1111111111111111111111111111111111111111111111111111111111111111
+---
+# The main container is fine. The init container is the way around a naive policy.
+apiVersion: v1
+kind: Pod
+metadata: {name: bad-init-container, namespace: demo}
+spec:
+  initContainers:
+    - name: i
+      image: docker.io/library/alpine:3
+  containers:
+    - name: c
+      image: registry.local:5000/demo-api@sha256:1111111111111111111111111111111111111111111111111111111111111111
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: gated, namespace: demo}
+spec:
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+        - analysis:
+            templates:
+              - {templateName: release-gate, clusterScope: true}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: no-analysis, namespace: demo}
+spec:
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+---
+# Same name, but a namespaced template that the team could write itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: look-alike-gate, namespace: demo}
+spec:
+  strategy:
+    canary:
+      steps:
+        - analysis:
+            templates:
+              - {templateName: release-gate}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: blue-green, namespace: demo}
+spec:
+  strategy:
+    blueGreen:
+      activeService: demo-api

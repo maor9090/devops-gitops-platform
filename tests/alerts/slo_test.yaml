@@ -1,0 +1,77 @@
+# Run by `./platform.sh lint`, which extracts the rules into .work/ first.
+rule_files: [../../.work/slo-rules.yaml]
+evaluation_interval: 1m
+
+tests:
+  - name: 10% errors page after two minutes
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="demo",code="200"}'
+        values: '0+540x90'
+      - series: 'http_requests_total{namespace="demo",code="500"}'
+        values: '0+60x90'
+    promql_expr_test:
+      - expr: demo_api:error_ratio:rate5m
+        eval_time: 60m
+        exp_samples:
+          - labels: demo_api:error_ratio:rate5m
+            value: 0.1
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: DemoApiErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations:
+              summary: demo-api is burning its error budget 14x too fast
+              runbook: docs/runbooks/error-budget-burn.md
+
+  - name: errors inside the budget stay quiet
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="demo",code="200"}'
+        values: '0+998x400'
+      - series: 'http_requests_total{namespace="demo",code="500"}'
+        values: '0+2x400'
+    alert_rule_test:
+      - eval_time: 390m
+        alertname: DemoApiErrorBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 390m
+        alertname: DemoApiErrorBudgetSlowBurn
+        exp_alerts: []
+
+  - name: the page clears soon after the errors stop
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="demo",code="200"}'
+        values: '0+540x60 32400+600x30'
+      - series: 'http_requests_total{namespace="demo",code="500"}'
+        values: '0+60x60 3600+0x30'
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: DemoApiErrorBudgetFastBurn
+        exp_alerts: []
+
+  - name: a service without errors reports a ratio of zero, not no data
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{namespace="demo",code="200"}'
+        values: '0+600x30'
+    promql_expr_test:
+      - expr: demo_api:error_ratio:rate5m
+        eval_time: 20m
+        exp_samples:
+          - labels: demo_api:error_ratio:rate5m
+            value: 0
+
+  - name: missing metrics raise a ticket
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DemoApiNoTraffic
+        exp_alerts:
+          - exp_labels: {severity: ticket, namespace: demo}
+            exp_annotations:
+              summary: No demo-api metrics, so the SLO cannot be measured
+              runbook: docs/runbooks/error-budget-burn.md

@@ -1,0 +1,4 @@
+misconfigurations:
+  - id: DS-0002
+    paths: [toolbox/Dockerfile]
+    statement: The toolbox drives the Docker socket, which is root-equivalent whatever its user. It is a local CLI and is never deployed.

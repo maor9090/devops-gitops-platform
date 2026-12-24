@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+spec:
+  description: Cluster add-ons and guardrails, owned by the platform team
+  sourceRepos:
+    - {{ .Values.repoURL }}
+    - https://kyverno.github.io/kyverno/
+    - https://argoproj.github.io/argo-helm
+    - https://prometheus-community.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+---
+# Tenant project. No cluster-scoped kinds, one namespace, and an explicit list of
+# kinds, so an application change cannot loosen its own guardrails.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+spec:
+  description: Application teams
+  sourceRepos:
+    - {{ .Values.repoURL }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: demo
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: '', kind: Service}
+    - {group: '', kind: ServiceAccount}
+    - {group: apps, kind: Deployment}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: argoproj.io, kind: Rollout}
+    - {group: monitoring.coreos.com, kind: PodMonitor}

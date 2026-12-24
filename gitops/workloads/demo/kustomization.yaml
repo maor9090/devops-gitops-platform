@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - api.yaml
+  - loadgen.yaml
+images:
+  # Written by `./platform.sh release` in the deployment repo. The zero digest
+  # here is a placeholder that admission rejects.
+  - name: demo-api
+    newName: registry.local:5000/demo-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+configurations:
+  - kustomize-rollout.yaml

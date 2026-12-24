@@ -1,0 +1,54 @@
+# verify-images only looks at images from the trusted registry. This policy closes
+# the gap by refusing every other registry, and mutable tags, in tenant namespaces.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: trusted-images
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        platform.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: allImages
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image)
+  validations:
+    - expression: variables.allImages.all(i, i.startsWith("registry.local:5000/"))
+      message: images must come from registry.local:5000
+    - expression: variables.allImages.all(i, i.matches("@sha256:[0-9a-f]{64}$"))
+      message: images must be pinned by sha256 digest
+---
+# `kubectl debug` adds containers through a subresource that skips the checks
+# above, so it is closed in tenant namespaces.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: no-debug-containers
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  # The subresource cannot be listed, so there is nothing to scan in the background.
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        platform.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods/ephemeralcontainers]
+  validations:
+    - expression: object.spec.?ephemeralContainers.orValue([]).size() == 0
+      message: debug containers are not allowed in tenant namespaces

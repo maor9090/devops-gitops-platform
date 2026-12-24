@@ -1,0 +1,35 @@
+# Judges only the canary pods, by pod-template-hash. No data counts as a failed
+# measurement, so a canary that never gets traffic cannot be promoted.
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: release-gate
+spec:
+  args:
+    - name: namespace
+    - name: canary-hash
+  metrics:
+    - name: error-ratio
+      initialDelay: 40s
+      interval: 10s
+      count: 4
+      failureLimit: 1
+      successCondition: len(result) > 0 && !isNaN(result[0]) && result[0] <= 0.01
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+          query: |
+            (sum(rate(http_requests_total{namespace="{{args.namespace}}",rollouts_pod_template_hash="{{args.canary-hash}}",code=~"5.."}[1m])) or vector(0))
+            /
+            sum(rate(http_requests_total{namespace="{{args.namespace}}",rollouts_pod_template_hash="{{args.canary-hash}}"}[1m]))
+    - name: latency-p95
+      initialDelay: 40s
+      interval: 10s
+      count: 4
+      failureLimit: 1
+      successCondition: len(result) > 0 && !isNaN(result[0]) && result[0] <= 0.25
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="{{args.namespace}}",rollouts_pod_template_hash="{{args.canary-hash}}"}[1m])))

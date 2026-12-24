@@ -1,0 +1,24 @@
+# Teams own their Rollout, so they could delete the analysis step and skip the
+# release gate. This keeps the gate mandatory.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: rollout-requires-gate
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        platform.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: [argoproj.io]
+        apiVersions: [v1alpha1]
+        operations: [CREATE, UPDATE]
+        resources: [rollouts]
+  validations:
+    - expression: >-
+        object.spec.?strategy.?canary.?steps.orValue([]).exists(s,
+          has(s.analysis) && s.analysis.?templates.orValue([]).exists(t,
+            t.templateName == "release-gate" && t.?clusterScope.orValue(false)))
+      message: canary steps must run the release-gate ClusterAnalysisTemplate

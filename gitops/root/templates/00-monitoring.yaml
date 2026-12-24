@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: platform
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.9.5
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        # Trimmed to what the release gate and SLO alerts need on a laptop.
+        defaultRules: {create: false}
+        nodeExporter: {enabled: false}
+        kubeStateMetrics: {enabled: false}
+        kubeApiServer: {enabled: false}
+        kubelet: {enabled: false}
+        kubeControllerManager: {enabled: false}
+        kubeScheduler: {enabled: false}
+        kubeProxy: {enabled: false}
+        kubeEtcd: {enabled: false}
+        coreDns: {enabled: false}
+        prometheus:
+          prometheusSpec:
+            retention: 24h
+            scrapeInterval: 10s
+            evaluationInterval: 10s
+            # Pick up monitors and rules from every namespace.
+            podMonitorSelectorNilUsesHelmValues: false
+            serviceMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            resources:
+              requests: {cpu: 100m, memory: 300Mi}
+              limits: {memory: 1Gi}
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 128Mi}
+        grafana:
+          admin:
+            existingSecret: grafana-admin
+          defaultDashboardsEnabled: false
+          service:
+            type: NodePort
+            nodePort: 30081
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}
+    syncOptions: [ServerSideApply=true]

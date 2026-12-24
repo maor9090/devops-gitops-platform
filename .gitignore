@@ -1,0 +1,18 @@
+# Secrets and per-machine state
+.env
+keys/
+kubeconfig
+*.key
+
+# Terraform (the provider lock file is committed on purpose)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Downloaded tools and scratch space
+.tools/
+.work/
+
+__pycache__/
+*.pyc

@@ -1,0 +1,31 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: tenant-policies
+policies:
+  - ../../gitops/guardrails/policy-trusted-images.yaml
+  - ../../gitops/guardrails/policy-rollout-gate.yaml
+resources:
+  - resources.yaml
+variables: values.yaml
+results:
+  - policy: trusted-images
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [demo/good]
+    result: pass
+  - policy: trusted-images
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [demo/mutable-tag, demo/other-registry, demo/bad-init-container]
+    result: fail
+  - policy: rollout-requires-gate
+    isValidatingPolicy: true
+    kind: Rollout
+    resources: [demo/gated]
+    result: pass
+  - policy: rollout-requires-gate
+    isValidatingPolicy: true
+    kind: Rollout
+    resources: [demo/no-analysis, demo/look-alike-gate, demo/blue-green]
+    result: fail

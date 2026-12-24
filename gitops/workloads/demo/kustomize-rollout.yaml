@@ -1,0 +1,4 @@
+# Kustomize does not know where images live inside a Rollout.
+images:
+  - path: spec/template/spec/containers/image
+    kind: Rollout
