@@ -34,46 +34,28 @@ Measured on a 12-thread laptop with 8 GB given to Docker. Full output: [docs/evi
 ## Architecture
 
 ```mermaid
-flowchart LR
-  dev([Engineer])
-
-  subgraph build [Build: platform.sh or GitHub Actions]
-    direction TB
-    test[Unit tests] --> scan[Trivy scan gate] --> sign[Cosign signature<br/>+ SBOM attestation]
-  end
-
-  subgraph boot [Terraform]
-    direction TB
-    key[Trusted public key<br/>+ registry CA]
-    infra[Cluster, registry,<br/>git server, Argo CD]
-  end
-
-  registry[(Registry)]
-  git[(Deployment repo)]
+flowchart TB
+  dev([Engineer]) --> build["<b>Build</b><br/>unit tests → Trivy scan gate →<br/>Cosign signature + SBOM attestation"]
+  build -->|image, signature, SBOM| registry[(Registry)]
+  build -->|new digest| git[(Deployment repo)]
+  tf["<b>Terraform</b><br/>cluster, registry, git server,<br/>Argo CD, trusted public key"]
 
   subgraph cluster [Kubernetes]
-    argo[Argo CD]
-    kyverno{{Kyverno admission}}
-    rollouts[Argo Rollouts]
-    prom[(Prometheus)]
-    subgraph tenant [demo namespace: default deny, restricted pods]
+    argo[Argo CD] --> rollouts[Argo Rollouts]
+    rollouts -->|creates pods| kyverno{{Kyverno admission}}
+    subgraph tenant [demo namespace: default deny network, restricted pods]
       canary[Canary pod]
       stable[Stable pods]
     end
+    kyverno -->|admit or reject| canary
+    kyverno -->|admit or reject| stable
+    canary -->|metrics| prom[(Prometheus)]
+    prom -->|error ratio, p95:<br/>promote or abort| rollouts
   end
 
-  dev --> test
-  sign -->|image, signature, SBOM| registry
-  sign -->|new digest| git
-  infra -.-> cluster
-  key -.-> kyverno
-  git -->|pull| argo --> rollouts --> kyverno
-  registry -.->|evidence| kyverno
-  kyverno -->|admit| canary
-  kyverno -->|admit| stable
-  canary -->|metrics| prom
-  prom -->|error ratio, p95| rollouts
-  rollouts -->|promote or abort| canary
+  git -->|pull| argo
+  registry -.->|signature, SBOM| kyverno
+  tf -.->|trust root| kyverno
 ```
 
 **Terraform** owns only what must exist before GitOps can run. **Argo CD** owns everything after that, in ordered waves: add-ons, then guardrails, then workloads.
@@ -136,7 +118,7 @@ Static checks cover unit tests, shellcheck, actionlint, Terraform validation, ma
 
 ## What broke while building it
 
-- **Kyverno 1.20 removed `ClusterPolicy`.** Older policies still apply but no longer enforce anything. These use the current CEL policy types, and live tests prove that they block.
+- **Kyverno 1.20 removed `ClusterPolicy`.** Policies written for older versions stay in the cluster but are no longer enforced. These use the current CEL policy types, and live tests prove that they block.
 - **A signature check that missed init containers.** The first version only looked at `containers`. An unsigned init container would have run. It is now covered, with a test.
 - **Argo CD kept retrying a broken commit.** A failed sync stays on the revision it started with, so the pushed fix was ignored. `retry.refresh: true` solves it.
 - **A lint step that could not fail.** `shellcheck && echo ok` does not trip `set -e`. I found it because warnings were printed and the run continued.
