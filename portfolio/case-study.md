@@ -10,4 +10,4 @@
 
 **Stack.** Terraform · Kubernetes · Argo CD · Argo Rollouts · Kyverno · Cosign · Trivy · Prometheus · Grafana · GitHub Actions · Python
 
-[Code and architecture](https://github.com/maor9090/portfolio)
+[Code and architecture](https://github.com/maor9090/devops-gitops-platform)
